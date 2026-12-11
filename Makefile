@@ -95,11 +95,25 @@ fmt-fix:
 	cargo fmt
 
 security-audit:
-	# The two ignores skip advisories on quick-xml 0.39.4, which is now only
-	# pulled transitively by wayland-scanner (Linux build-time proc-macro).
-	# See .github/workflows/ci.yml and SEC-008. Drop once wayland-scanner
-	# moves to quick-xml >=0.41.
-	cargo audit --ignore RUSTSEC-2026-0194 --ignore RUSTSEC-2026-0195
+	# The quick-xml ignores (RUSTSEC-2026-0194/0195) are gone: the lock now
+	# holds only quick-xml 0.41.0 (wayland-scanner 0.31.11 moved off 0.39.4).
+	# See .github/workflows/ci.yml and SEC-008.
+	#
+	# `cargo audit` (without --deny warnings, as here and in ci.yml) exits 0
+	# while reporting four informational warnings with no fixed upgrade:
+	#   - RUSTSEC-2026-0543 (chrono 0.4.45, unmaintained): direct workspace
+	#     dep, also via par-osm-rust. Chrono maintenance moved to jiff; no
+	#     fixed upgrade exists. Drop on a chrono -> jiff migration.
+	#   - RUSTSEC-2024-0436 (paste 1.0.15, unmaintained): via the
+	#     image/ravif/rav1e and pulp/exr chains behind egui's clipboard.
+	#     Drop when image or ravif drops paste.
+	#   - RUSTSEC-2026-0192 (ttf-parser 0.25.1, unmaintained): via
+	#     owned_ttf_parser -> ab_glyph -> sctk-adwaita (winit/egui chain).
+	#     Drop when egui adopts a maintained font parser.
+	#   - RUSTSEC-2026-0186 (memmap2 0.5.10, unsound): transitively pinned by
+	#     osmpbf 0.3.8 (latest); the direct dep is memmap2 0.9.11 (patched).
+	#     Drop when osmpbf releases a 0.5.x line.
+	cargo audit
 
 checkall: fmt typecheck lint test security-audit web-checkall
 
